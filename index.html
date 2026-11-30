@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GETB Riders Calculator — i-CABX (J97) &amp; Critical Illness (LCI / ELCI)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --card-muted: #f0f2f5;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .header {
+      margin-bottom: 16px;
+    }
+    .top-bar .header {
+      margin-bottom: 0;
+      flex: 1;
+      min-width: 240px;
+    }
+    .export-btn {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+      transition: opacity 0.15s ease;
+    }
+    .export-btn:hover {
+      opacity: 0.92;
+    }
+    .export-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .section-divider {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 2px dashed var(--border);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .badge-teal {
+      color: var(--teal);
+      background: var(--teal-soft);
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .slider-top label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .pill {
+      background: var(--card-muted);
+      padding: 4px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      min-width: 82px;
+      text-align: center;
+    }
+    .pill-teal {
+      color: var(--teal);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+    .range-teal {
+      accent-color: var(--teal) !important;
+    }
+    .segmented {
+      display: inline-flex;
+      background: var(--card-muted);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+      align-self: flex-start;
+    }
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .table-card {
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .table-header {
+      margin-bottom: 8px;
+    }
+    .collapse-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toggle-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-muted);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .toggle-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+    }
+    .collapsible-body {
+      margin-top: 12px;
+    }
+    .collapsible-body[hidden] {
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .formula {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .num {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pct {
+      text-align: center;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--accent);
+    }
+    .na-tag {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .yes-tag {
+      color: var(--teal);
+      font-weight: 700;
+    }
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .print-only-summary {
+      display: none;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    body.pdf-exporting {
+      background: #ffffff;
+    }
+    body.pdf-exporting .no-print,
+    body.pdf-exporting .toggle-btn,
+    body.pdf-exporting input[type="range"],
+    body.pdf-exporting .segmented {
+      display: none !important;
+    }
+    body.pdf-exporting .print-only-summary {
+      display: inline-block;
+    }
+    body.pdf-exporting .card {
+      box-shadow: none;
+      border: 1px solid var(--border);
+    }
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .no-print,
+      .toggle-btn,
+      input[type="range"],
+      .segmented {
+        display: none !important;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid var(--border);
+        break-inside: avoid;
+      }
+      .print-only-summary {
+        display: inline-block;
+      }
+      .controls {
+        padding: 10px 14px;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="pdf-root">
+    <!-- SECTION 1: i-CABX (J97) -->
+    <div class="top-bar">
+      <div class="header">
+        <div class="badge">Great Eastern Takaful · Plan Code J97</div>
+        <h1>i-CABX Benefit &amp; Payout Calculator</h1>
+        <p class="subtitle">i-Comprehensive Accident Benefits Xtra Term Rider — adjust Rider Sum Covered (RSC) and certificate year to estimate payouts.</p>
+      </div>
+      <button type="button" class="export-btn no-print" id="btn-export-pdf">Download PDF</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Accidental Death / TPD</div>
+        <div class="kpi-val" id="kpi-death">RM 100,000</div>
+        <div class="kpi-sub" id="kpi-growth">Current SC (+0%)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Public Conveyance Death</div>
+        <div class="kpi-val" id="kpi-public">RM 200,000</div>
+        <div class="kpi-sub">2x Current SC</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Weekly TTD Income</div>
+        <div class="kpi-val" id="kpi-ttd">RM 750.00 / wk</div>
+        <div class="kpi-sub">RM 7.50 per RM 1,000 RSC</div>
+      </div>
+    </div>
+
+    <div class="card controls">
+      <div class="slider-row">
+        <div class="slider-top">
+          <label for="in-rsc">Rider Sum Covered (RSC)</label>
+          <span class="pill" id="val-rsc">RM 100k</span>
+        </div>
+        <input id="in-rsc" type="range" min="10000" max="500000" step="10000" value="100000">
+      </div>
+      <div class="slider-row">
+        <div class="slider-top">
+          <label for="in-year">Certificate Year (+5%/yr up to +50%)</label>
+          <span class="pill" id="val-year">Yr 1</span>
+        </div>
+        <input id="in-year" type="range" min="1" max="11" step="1" value="1">
+      </div>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-header">
+        <h2>Core Benefits Summary</h2>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Benefit</th>
+            <th>Formula</th>
+            <th style="text-align: right;">Estimated Payout</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Accidental Death</td>
+            <td class="formula">1x Current SC</td>
+            <td class="num" id="row-death">RM 100,000</td>
+          </tr>
+          <tr>
+            <td>Public Conveyance Death</td>
+            <td class="formula">2x Current SC</td>
+            <td class="num" id="row-public">RM 200,000</td>
+          </tr>
+          <tr>
+            <td>Accidental TPD</td>
+            <td class="formula">1x Current SC</td>
+            <td class="num" id="row-tpd">RM 100,000</td>
+          </tr>
+          <tr>
+            <td>Temporary Total Disability (TTD)</td>
+            <td class="formula">RM 7.50 / RM 1k RSC (max 52 wks)</td>
+            <td class="num" id="row-ttd">RM 750.00 / wk</td>
+          </tr>
+          <tr>
+            <td>Temporary Partial Disability</td>
+            <td class="formula">RM 1.75 / RM 1k RSC (max 52 wks)</td>
+            <td class="num" id="row-tpd-partial">RM 175.00 / wk</td>
+          </tr>
+          <tr>
+            <td>Medical Expenses Reimbursement</td>
+            <td class="formula">RM 25 / RM 1k RSC (max RM 3,000/acc)</td>
+            <td class="num" id="row-med">RM 2,500</td>
+          </tr>
+          <tr>
+            <td>Govt Hospital Confinement</td>
+            <td class="formula">RM 3.00 / RM 1k RSC (max 25 wks)</td>
+            <td class="num" id="row-hosp">RM 300.00 / wk</td>
+          </tr>
+          <tr>
+            <td>Compassionate Allowance</td>
+            <td class="formula">5% of RSC (max RM 5,000)</td>
+            <td class="num" id="row-comp">RM 5,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card table-card">
+      <div class="collapse-header">
+        <div>
+          <h2>Accidental Injury (Dismemberment) Payout Scale</h2>
+          <p class="subtitle">Percentage of Current Sum Covered (CSC), capped at 100% per accident.</p>
+        </div>
+        <button type="button" class="toggle-btn" id="toggle-scale" aria-expanded="false" aria-controls="scale-body">
+          Show 23 items +
+        </button>
+      </div>
+      <div class="collapsible-body" id="scale-body" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Covered Event</th>
+              <th style="text-align: center;">% of CSC</th>
+              <th style="text-align: right;">Estimated Payout</th>
+            </tr>
+          </thead>
+          <tbody id="dismemberment-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      i-CABX Eligibility: Entry age 17–60 ANB · Coverage up to age 70 ANB or expiry of Basic Plan · RSC from RM 10,000 up to lower of RM 1,000,000 or 5x Basic Sum Covered (RM 1M aggregate PA limit per life).
+    </p>
+
+    <!-- SECTION 2: CRITICAL ILLNESS PROTECTION (LCI J89 & ELCI J107) -->
+    <div class="section-divider">
+      <div class="header">
+        <div class="badge badge-teal">Great Eastern Takaful · LCI (J89) &amp; ELCI (J107)</div>
+        <h1>Critical Illness Protection Calculator</h1>
+        <p class="subtitle">i-Lifetime Critical Illness (LCI) &amp; i-Early Lifetime Critical Illness (ELCI) — accelerates Basic Sum Covered.</p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">LCI (J89) Full Payout</div>
+          <div class="kpi-val" id="ci-kpi-lci">RM 100,000</div>
+          <div class="kpi-sub" id="ci-sub-lci">100% of RSC (Adult 19+)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">ELCI (J107) Severity 25</div>
+          <div class="kpi-val" id="ci-kpi-s25">RM 25,000</div>
+          <div class="kpi-sub" id="ci-sub-s25">25% of RSC</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">ELCI (J107) Severity 50</div>
+          <div class="kpi-val" id="ci-kpi-s50">RM 50,000</div>
+          <div class="kpi-sub" id="ci-sub-s50">50% of RSC</div>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <div class="slider-row">
+          <div class="slider-top">
+            <label>Person Covered Category</label>
+            <span class="pill pill-teal print-only-summary" id="print-ci-cat">Adult (19+ yrs)</span>
+          </div>
+          <div class="segmented" role="group" aria-label="Person Covered Category">
+            <button type="button" class="seg-btn active" id="btn-adult">Adult (19+ yrs)</button>
+            <button type="button" class="seg-btn" id="btn-child">Child (1–18 yrs)</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <label for="in-ci-rsc">CI Rider Sum Covered (RSC)</label>
+            <span class="pill pill-teal" id="val-ci-rsc">RM 100k</span>
+          </div>
+          <input id="in-ci-rsc" class="range-teal" type="range" min="10000" max="2000000" step="10000" value="100000">
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="collapse-header">
+          <div>
+            <h2>45 Core Critical Illnesses &amp; ELCI Severity Matrix</h2>
+            <p class="subtitle">Shows whether Severity 25 &amp; Severity 50 early payouts apply, plus estimated RM payout.</p>
+          </div>
+          <button type="button" class="toggle-btn" id="toggle-ci45" aria-expanded="false" aria-controls="ci45-body">
+            Show 45 illnesses +
+          </button>
+        </div>
+        <div class="collapsible-body" id="ci45-body" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Critical Illness</th>
+                <th style="text-align: center;">Sev 25</th>
+                <th style="text-align: center;">Sev 50</th>
+                <th style="text-align: right;">LCI (100% / 50%)</th>
+              </tr>
+            </thead>
+            <tbody id="ci45-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="collapse-header">
+          <div>
+            <h2>11 Child-Specific Critical Illnesses (Age 1–18)</h2>
+            <p class="subtitle">Covered under LCI (J89) at 50% of RSC (30-day waiting period).</p>
+          </div>
+          <button type="button" class="toggle-btn" id="toggle-ci11" aria-expanded="false" aria-controls="ci11-body">
+            Show 11 child CIs +
+          </button>
+        </div>
+        <div class="collapsible-body" id="ci11-body" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Child Critical Illness</th>
+                <th style="text-align: right;">Payout (50% RSC)</th>
+              </tr>
+            </thead>
+            <tbody id="ci11-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        CI Eligibility: Entry age 14 days attained age to 65 years ANB · Coverage up to age 25 or 80 (consistent with Basic Plan, with Auto Extension) · Max Sum Covered RM 2,000,000 (Adult) / RM 1,000,000 (Child). Waiting period: 30 days standard; 60 days for Cancer, Heart Attack, Bypass, Serious CAD &amp; Angioplasty (120 days for certain early cancers). Angioplasty is capped at 10% RSC or RM 25,000 per life. Terms and Conditions apply.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const fmtInt = new Intl.NumberFormat('en-MY', { maximumFractionDigits: 0 });
+    const fmtDec = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const exportBtn = document.getElementById('btn-export-pdf');
+    exportBtn.addEventListener('click', async () => {
+      if (typeof window.html2pdf === 'function') {
+        exportBtn.disabled = true;
+        exportBtn.textContent = 'Generating PDF...';
+        document.body.classList.add('pdf-exporting');
+        try {
+          const element = document.getElementById('pdf-root');
+          await window.html2pdf().set({
+            margin: 10,
+            filename: 'GETB-Riders-Summary.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(element).save();
+        } catch (err) {
+          window.print();
+        } finally {
+          document.body.classList.remove('pdf-exporting');
+          exportBtn.disabled = false;
+          exportBtn.textContent = 'Download PDF';
+        }
+      } else {
+        window.print();
+      }
+    });
+
+    // --- Section 1: i-CABX ---
+    const rscEl = document.getElementById('in-rsc');
+    const yearEl = document.getElementById('in-year');
+    const toggleBtn = document.getElementById('toggle-scale');
+    const scaleBody = document.getElementById('scale-body');
+
+    const dismembermentItems = [
+      { label: 'Total loss of sight of both eyes', pct: 100 },
+      { label: 'Total loss of sight of one eye', pct: 100 },
+      { label: 'Loss of or total loss of use of two limbs', pct: 100 },
+      { label: 'Loss of or total loss of use of one limb', pct: 100 },
+      { label: 'Total loss of speech and hearing', pct: 100 },
+      { label: 'Total paralysis', pct: 100 },
+      { label: 'Total loss of hearing – Both ears', pct: 75 },
+      { label: 'Total loss of hearing – One ear', pct: 25 },
+      { label: 'Total loss of speech', pct: 50 },
+      { label: 'Total loss of the lens of one eye', pct: 50 },
+      { label: 'Loss of or total loss of use of four fingers and thumb', pct: 70 },
+      { label: 'Loss of or total loss of use of four fingers', pct: 40 },
+      { label: 'Loss of or total loss of use of one thumb – Both phalanges', pct: 30 },
+      { label: 'Loss of or total loss of use of one thumb – One phalanx', pct: 15 },
+      { label: 'Loss of or total loss of use of fingers – Three phalanges', pct: 10 },
+      { label: 'Loss of or total loss of use of fingers – Two phalanges', pct: 7.5 },
+      { label: 'Loss of or total loss of use of fingers – One phalanx', pct: 5 },
+      { label: 'Loss of or total loss of use of toes – All (one foot)', pct: 15 },
+      { label: 'Loss of or total loss of use of toes – Great toe (two phalanges)', pct: 5 },
+      { label: 'Loss of or total loss of use of toes – Great toe (one phalanx)', pct: 3 },
+      { label: 'Loss of or total loss of use of toes – Any other toe, each', pct: 2 },
+      { label: 'Fractured leg or patella with established non-union after 26 weeks from the date of accident', pct: 10 },
+      { label: 'Shortening of leg by at least 5 cm', pct: 7.5 }
+    ];
+
+    function setupToggle(btn, body, showText, hideText) {
+      btn.addEventListener('click', () => {
+        const isHidden = body.hasAttribute('hidden');
+        if (isHidden) {
+          body.removeAttribute('hidden');
+          btn.setAttribute('aria-expanded', 'true');
+          btn.textContent = hideText;
+        } else {
+          body.setAttribute('hidden', '');
+          btn.setAttribute('aria-expanded', 'false');
+          btn.textContent = showText;
+        }
+      });
+    }
+
+    setupToggle(toggleBtn, scaleBody, 'Show 23 items +', 'Hide scale −');
+
+    function updateIcabx() {
+      const rsc = parseFloat(rscEl.value);
+      const yr = parseInt(yearEl.value, 10);
+      const bonusPct = Math.min((yr - 1) * 5, 50);
+      const csc = rsc * (1 + bonusPct / 100);
+      const units = rsc / 1000;
+
+      const ttdWk = units * 7.50;
+      const partialWk = units * 1.75;
+      const medMax = Math.min(units * 25, 3000);
+      const hospWk = units * 3.00;
+      const compAllow = Math.min(rsc * 0.05, 5000);
+
+      document.getElementById('val-rsc').textContent = `RM ${Math.round(rsc / 1000)}k`;
+      document.getElementById('val-year').textContent = yr >= 11 ? 'Yr 11+' : `Yr ${yr}`;
+
+      document.getElementById('kpi-death').textContent = `RM ${fmtInt.format(csc)}`;
+      document.getElementById('kpi-growth').textContent = `Current SC (+${bonusPct}%)`;
+      document.getElementById('kpi-public').textContent = `RM ${fmtInt.format(csc * 2)}`;
+      document.getElementById('kpi-ttd').textContent = `RM ${fmtDec.format(ttdWk)} / wk`;
+
+      document.getElementById('row-death').textContent = `RM ${fmtInt.format(csc)}`;
+      document.getElementById('row-public').textContent = `RM ${fmtInt.format(csc * 2)}`;
+      document.getElementById('row-tpd').textContent = `RM ${fmtInt.format(csc)}`;
+      document.getElementById('row-ttd').textContent = `RM ${fmtDec.format(ttdWk)} / wk`;
+      document.getElementById('row-tpd-partial').textContent = `RM ${fmtDec.format(partialWk)} / wk`;
+      document.getElementById('row-med').textContent = `RM ${fmtInt.format(medMax)}`;
+      document.getElementById('row-hosp').textContent = `RM ${fmtDec.format(hospWk)} / wk`;
+      document.getElementById('row-comp').textContent = `RM ${fmtInt.format(compAllow)}`;
+
+      document.getElementById('dismemberment-body').innerHTML = dismembermentItems.map(item => {
+        const amt = csc * (item.pct / 100);
+        return `<tr>
+          <td>${item.label}</td>
+          <td class="pct">${item.pct}%</td>
+          <td class="num">RM ${fmtInt.format(amt)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    rscEl.addEventListener('input', updateIcabx);
+    yearEl.addEventListener('input', updateIcabx);
+    updateIcabx();
+
+    // --- Section 2: Critical Illness (LCI & ELCI) ---
+    const ciRscEl = document.getElementById('in-ci-rsc');
+    const btnAdult = document.getElementById('btn-adult');
+    const btnChild = document.getElementById('btn-child');
+    let isChild = false;
+
+    const ci45List = [
+      { id: 1, name: "Alzheimer's Disease / Severe Dementia", s25: true, s50: true },
+      { id: 2, name: "Angioplasty and Other Invasive Treatments for Coronary Artery Disease (10% max RM 25k)", s25: false, s50: false, angioplasty: true },
+      { id: 3, name: "Apallic Syndrome", s25: true, s50: true },
+      { id: 4, name: "Bacterial Meningitis – permanent inability to perform ADLs", s25: true, s50: true },
+      { id: 5, name: "Benign Brain Tumor – of specified severity", s25: true, s50: false },
+      { id: 6, name: "Blindness – permanent and irreversible", s25: true, s50: true },
+      { id: 7, name: "Brain Surgery", s25: true, s50: true },
+      { id: 8, name: "Cancer – of specified severity (excludes very early cancers under LCI)", s25: true, s50: true },
+      { id: 9, name: "Cardiomyopathy – of specified severity", s25: true, s50: true },
+      { id: 10, name: "Chronic Aplastic Anemia – Permanent Bone Marrow Failure", s25: true, s50: true },
+      { id: 11, name: "Chronic Relapsing Pancreatitis", s25: true, s50: true },
+      { id: 12, name: "Coma – permanent neurological deficit", s25: true, s50: true },
+      { id: 13, name: "Coronary Artery By-Pass Surgery", s25: true, s50: false },
+      { id: 14, name: "Creutzfeldt-Jakob Disease (CJD / Mad Cow Disease)", s25: true, s50: true },
+      { id: 15, name: "Deafness – permanent and irreversible", s25: true, s50: true },
+      { id: 16, name: "Elephantiasis", s25: true, s50: true },
+      { id: 17, name: "Encephalitis – permanent inability to perform ADLs", s25: true, s50: true },
+      { id: 18, name: "Full-Blown AIDS", s25: true, s50: false },
+      { id: 19, name: "Fulminant Viral Hepatitis", s25: true, s50: true },
+      { id: 20, name: "Heart Attack – of specified severity", s25: true, s50: true },
+      { id: 21, name: "Heart Valve Surgery", s25: true, s50: true },
+      { id: 22, name: "HIV Infection Due to Blood Transfusion", s25: false, s50: true },
+      { id: 23, name: "Kidney Failure – requiring dialysis or transplant", s25: true, s50: true },
+      { id: 24, name: "End-Stage Liver Failure", s25: true, s50: true },
+      { id: 25, name: "Loss of Independent Existence", s25: true, s50: true },
+      { id: 26, name: "Loss of Speech", s25: true, s50: true },
+      { id: 27, name: "End-Stage Lung Disease", s25: true, s50: true },
+      { id: 28, name: "Major Head Trauma – permanent inability to perform ADLs", s25: true, s50: true },
+      { id: 29, name: "Major Organ / Bone Marrow Transplant", s25: true, s50: true },
+      { id: 30, name: "Medullary Cystic Disease", s25: true, s50: true },
+      { id: 31, name: "Motor Neuron Disease – permanent neurological deficit", s25: true, s50: true },
+      { id: 32, name: "Multiple Sclerosis", s25: true, s50: true },
+      { id: 33, name: "Muscular Dystrophy", s25: true, s50: true },
+      { id: 34, name: "Occupationally Acquired HIV Infection", s25: false, s50: false },
+      { id: 35, name: "Paralysis of Limbs", s25: true, s50: true },
+      { id: 36, name: "Parkinson's Disease – permanent inability to perform ADLs", s25: true, s50: true },
+      { id: 37, name: "Poliomyelitis", s25: true, s50: true },
+      { id: 38, name: "Primary Pulmonary Arterial Hypertension", s25: true, s50: true },
+      { id: 39, name: "Progressive Scleroderma", s25: false, s50: true },
+      { id: 40, name: "Serious Coronary Artery Disease", s25: true, s50: true },
+      { id: 41, name: "Stroke – permanent neurological deficit", s25: true, s50: true },
+      { id: 42, name: "Surgery to Aorta", s25: true, s50: false },
+      { id: 43, name: "Systemic Lupus Erythematosus (SLE) with Severe Kidney Complications", s25: true, s50: true },
+      { id: 44, name: "Terminal Illness", s25: false, s50: false },
+      { id: 45, name: "Third Degree Burns – of specified severity", s25: true, s50: true }
+    ];
+
+    const ci11ChildList = [
+      "Asthma (severe persistent)",
+      "Type 1 Diabetes Mellitus",
+      "Kawasaki Disease",
+      "Juvenile Rheumatoid Arthritis",
+      "Epilepsy",
+      "Glomerulonephritis with Nephrotic Syndrome",
+      "Intellectual Impairment due to Illnesses or Accident",
+      "Adolescent Morbid Obesity",
+      "Nephrotic Syndrome",
+      "Cholangitis",
+      "Aplastic Anaemia"
+    ];
+
+    setupToggle(document.getElementById('toggle-ci45'), document.getElementById('ci45-body'), 'Show 45 illnesses +', 'Hide list −');
+    setupToggle(document.getElementById('toggle-ci11'), document.getElementById('ci11-body'), 'Show 11 child CIs +', 'Hide list −');
+
+    btnAdult.addEventListener('click', () => {
+      isChild = false;
+      btnAdult.classList.add('active');
+      btnChild.classList.remove('active');
+      ciRscEl.max = '2000000';
+      document.getElementById('print-ci-cat').textContent = 'Adult (19+ yrs)';
+      updateCI();
+    });
+
+    btnChild.addEventListener('click', () => {
+      isChild = true;
+      btnChild.classList.add('active');
+      btnAdult.classList.remove('active');
+      ciRscEl.max = '1000000';
+      if (parseFloat(ciRscEl.value) > 1000000) ciRscEl.value = '1000000';
+      document.getElementById('print-ci-cat').textContent = 'Child (1–18 yrs)';
+      updateCI();
+    });
+
+    function updateCI() {
+      const rsc = parseFloat(ciRscEl.value);
+      const lciPct = isChild ? 0.50 : 1.00;
+      const s25Pct = isChild ? 0.125 : 0.25;
+      const s50Pct = isChild ? 0.25 : 0.50;
+
+      const lciAmt = rsc * lciPct;
+      const s25Amt = rsc * s25Pct;
+      const s50Amt = rsc * s50Pct;
+
+      document.getElementById('val-ci-rsc').textContent = rsc >= 1000000 ? `RM ${(rsc / 1000000).toFixed(2).replace(/\.00$/, '')}M` : `RM ${Math.round(rsc / 1000)}k`;
+
+      document.getElementById('ci-kpi-lci').textContent = `RM ${fmtInt.format(lciAmt)}`;
+      document.getElementById('ci-sub-lci').textContent = isChild ? '50% of RSC (Child 1–18)' : '100% of RSC (Adult 19+)';
+
+      document.getElementById('ci-kpi-s25').textContent = `RM ${fmtInt.format(s25Amt)}`;
+      document.getElementById('ci-sub-s25').textContent = isChild ? '12.5% of RSC (Child)' : '25% of RSC (Adult)';
+
+      document.getElementById('ci-kpi-s50').textContent = `RM ${fmtInt.format(s50Amt)}`;
+      document.getElementById('ci-sub-s50').textContent = isChild ? '25% of RSC (Child)' : '50% of RSC (Adult)';
+
+      document.getElementById('ci45-tbody').innerHTML = ci45List.map(item => {
+        const payout = item.angioplasty ? Math.min(rsc * 0.10, 25000) : lciAmt;
+        const s25Cell = item.s25 ? `<span class="yes-tag">RM ${fmtInt.format(s25Amt)}</span>` : `<span class="na-tag">NA</span>`;
+        const s50Cell = item.s50 ? `<span class="yes-tag">RM ${fmtInt.format(s50Amt)}</span>` : `<span class="na-tag">NA</span>`;
+        return `<tr>
+          <td class="formula">${item.id}.</td>
+          <td>${item.name}</td>
+          <td style="text-align:center; white-space:nowrap;">${s25Cell}</td>
+          <td style="text-align:center; white-space:nowrap;">${s50Cell}</td>
+          <td class="num">RM ${fmtInt.format(payout)}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('ci11-tbody').innerHTML = ci11ChildList.map((name, idx) => {
+        return `<tr>
+          <td class="formula">${idx + 1}.</td>
+          <td>${name}</td>
+          <td class="num">RM ${fmtInt.format(rsc * 0.50)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    ciRscEl.addEventListener('input', updateCI);
+    updateCI();
+  </script>
+</body>
+</html>
