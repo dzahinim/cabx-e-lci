@@ -328,11 +328,17 @@
     }
     body.pdf-exporting {
       background: #ffffff;
+      padding: 0;
+    }
+    body.pdf-exporting .container {
+      max-width: 720px;
+      padding: 4px;
     }
     body.pdf-exporting .no-print,
     body.pdf-exporting .toggle-btn,
     body.pdf-exporting input[type="range"],
-    body.pdf-exporting .segmented {
+    body.pdf-exporting .segmented,
+    body.pdf-exporting .collapsed-card {
       display: none !important;
     }
     body.pdf-exporting .print-only-summary {
@@ -341,6 +347,28 @@
     body.pdf-exporting .card {
       box-shadow: none;
       border: 1px solid var(--border);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    body.pdf-exporting .section-divider {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    body.pdf-exporting tr,
+    body.pdf-exporting .kpi-grid,
+    body.pdf-exporting .controls,
+    body.pdf-exporting .header,
+    body.pdf-exporting .footer-note,
+    body.pdf-exporting .table-header,
+    body.pdf-exporting .collapse-header {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    body.pdf-exporting td,
+    body.pdf-exporting th {
+      padding: 7px 6px;
+      font-size: 13px;
     }
     @media print {
       body {
@@ -612,18 +640,30 @@
         exportBtn.disabled = true;
         exportBtn.textContent = 'Generating PDF...';
         document.body.classList.add('pdf-exporting');
+        document.querySelectorAll('.collapsible-body').forEach(body => {
+          const card = body.closest('.card');
+          if (card && body.hasAttribute('hidden')) {
+            card.classList.add('collapsed-card');
+          }
+        });
         try {
           const element = document.getElementById('pdf-root');
           await window.html2pdf().set({
-            margin: 10,
+            margin: [12, 10, 12, 10],
             filename: 'GETB-Riders-Summary.pdf',
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: {
+              mode: ['css', 'legacy'],
+              before: '.section-divider',
+              avoid: ['tr', 'thead', '.kpi-grid', '.controls', '.header', '.footer-note', '.table-header', '.collapse-header']
+            }
           }).from(element).save();
         } catch (err) {
           window.print();
         } finally {
+          document.querySelectorAll('.collapsed-card').forEach(c => c.classList.remove('collapsed-card'));
           document.body.classList.remove('pdf-exporting');
           exportBtn.disabled = false;
           exportBtn.textContent = 'Download PDF';
