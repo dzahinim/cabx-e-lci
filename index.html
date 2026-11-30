@@ -32,21 +32,19 @@
       max-width: 720px;
       margin: 0 auto;
     }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
     .header {
       margin-bottom: 16px;
     }
-    .top-bar .header {
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .badge-row .badge {
       margin-bottom: 0;
-      flex: 1;
-      min-width: 240px;
     }
     .export-btn {
       appearance: none;
@@ -54,9 +52,9 @@
       background: var(--accent);
       color: #ffffff;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 10px 16px;
+      padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
@@ -83,7 +81,7 @@
       background: var(--accent-soft);
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .badge-teal {
       color: var(--teal);
@@ -93,6 +91,7 @@
       font-size: 22px;
       font-weight: 700;
       margin: 0 0 4px;
+      line-height: 1.25;
     }
     h2 {
       font-size: 16px;
@@ -106,7 +105,7 @@
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 14px;
     }
@@ -124,11 +123,12 @@
       letter-spacing: 0.03em;
     }
     .kpi-val {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       margin-top: 4px;
       color: var(--ink);
+      white-space: nowrap;
     }
     .kpi-sub {
       font-size: 12px;
@@ -167,6 +167,7 @@
       color: var(--accent);
       min-width: 82px;
       text-align: center;
+      white-space: nowrap;
     }
     .pill-teal {
       color: var(--teal);
@@ -304,6 +305,27 @@
       color: var(--muted);
       margin-bottom: 10px;
     }
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 14px 40px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi-grid .card:nth-child(3) {
+        grid-column: 1 / -1;
+      }
+      .card {
+        padding: 14px 15px;
+      }
+      .kpi-val {
+        font-size: 20px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+    }
     body.pdf-exporting {
       background: #ffffff;
     }
@@ -349,13 +371,13 @@
 <body>
   <div class="container" id="pdf-root">
     <!-- SECTION 1: i-CABX (J97) -->
-    <div class="top-bar">
-      <div class="header">
+    <div class="header">
+      <div class="badge-row">
         <div class="badge">Great Eastern Takaful · Plan Code J97</div>
-        <h1>i-CABX Benefit &amp; Payout Calculator</h1>
-        <p class="subtitle">i-Comprehensive Accident Benefits Xtra Term Rider — adjust Rider Sum Covered (RSC) and certificate year to estimate payouts.</p>
+        <button type="button" class="export-btn no-print" id="btn-export-pdf">Download PDF</button>
       </div>
-      <button type="button" class="export-btn no-print" id="btn-export-pdf">Download PDF</button>
+      <h1>i-CABX Benefit &amp; Payout Calculator</h1>
+      <p class="subtitle">i-Comprehensive Accident Benefits Xtra Term Rider — adjust Rider Sum Covered (RSC) and certificate year to estimate payouts.</p>
     </div>
 
     <div class="kpi-grid">
